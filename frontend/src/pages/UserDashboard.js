@@ -224,20 +224,8 @@ const PurchaseCredits = () => {
   );
 };
 
-// Generate Contract Placeholder
-const GenerateContract = () => {
-  return (
-    <div className="bg-slate-800 rounded-lg p-12 text-center border border-slate-700">
-      <h2 className="text-2xl font-bold text-white mb-4">Generare Contract</h2>
-      <p className="text-gray-400 mb-6">
-        Formularul complex de generare contract va fi implementat în curând.
-      </p>
-      <p className="text-sm text-gray-500">
-        Pentru a testa, poți folosi API-ul direct sau așteaptă implementarea completă a formularului multi-step.
-      </p>
-    </div>
-  );
-};
+// Import GenerateContract component
+import GenerateContractForm from './Dashboard/GenerateContract';
 
 // Main Dashboard Component
 const UserDashboard = () => {
