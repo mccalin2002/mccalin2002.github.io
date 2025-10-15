@@ -268,207 +268,144 @@ async def get_admin_user(current_user: User = Depends(get_current_user)) -> User
 # ==================== PDF GENERATION ====================
 
 def generate_contract_pdf(contract_data: Dict[str, Any], filename: str) -> str:
-    """Generate PDF from contract data"""
-    
-    html_template = """
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <meta charset="UTF-8">
-        <style>
-            @page {
-                size: A4;
-                margin: 2cm;
-            }
-            body {
-                font-family: 'DejaVu Sans', Arial, sans-serif;
-                font-size: 11pt;
-                line-height: 1.4;
-            }
-            .header {
-                text-align: center;
-                font-weight: bold;
-                margin-bottom: 20px;
-            }
-            .section {
-                margin-bottom: 15px;
-            }
-            .section-title {
-                font-weight: bold;
-                text-decoration: underline;
-                margin-bottom: 10px;
-            }
-            .field {
-                margin-bottom: 5px;
-            }
-            .field-label {
-                font-weight: bold;
-            }
-            table {
-                width: 100%;
-                border-collapse: collapse;
-                margin: 10px 0;
-            }
-            td {
-                padding: 5px;
-                vertical-align: top;
-            }
-            .signature-section {
-                margin-top: 40px;
-                display: flex;
-                justify-content: space-between;
-            }
-            .signature-box {
-                width: 45%;
-                text-align: center;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h2>CONTRACT DE ÎNSTRĂINARE-DOBÂNDIRE</h2>
-            <h3>A UNUI MIJLOC DE TRANSPORT</h3>
-            <p>Nr. ______ / {{ contract_date }}</p>
-        </div>
-
-        <div class="section">
-            <div class="section-title">(1) PERSOANA CARE ÎNSTRĂINEAZĂ (VÂNZĂTOR)</div>
-            <table>
-                <tr>
-                    <td><span class="field-label">Nume complet:</span> {{ seller.full_name }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Județ:</span> {{ seller.county }}</td>
-                    <td><span class="field-label">Localitate:</span> {{ seller.locality }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Strada:</span> {{ seller.street }}</td>
-                    <td><span class="field-label">Bloc:</span> {{ seller.block }} <span class="field-label">Scara:</span> {{ seller.staircase }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Etaj:</span> {{ seller.floor }} <span class="field-label">Ap:</span> {{ seller.apartment }}</td>
-                    <td><span class="field-label">Cod poștal:</span> {{ seller.postal_code }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Act identitate:</span> {{ seller.id_type }} seria {{ seller.id_series }} nr. {{ seller.id_number }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">CNP/CIF:</span> {{ seller.cnp_cif }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Telefon:</span> {{ seller.phone }}</td>
-                    <td><span class="field-label">Email:</span> {{ seller.email }}</td>
-                </tr>
-            </table>
-        </div>
-
-        <div class="section">
-            <div class="section-title">(2) PERSOANA CARE DOBÂNDEȘTE (CUMPĂRĂTOR)</div>
-            <table>
-                <tr>
-                    <td><span class="field-label">Nume complet:</span> {{ buyer.full_name }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Județ:</span> {{ buyer.county }}</td>
-                    <td><span class="field-label">Localitate:</span> {{ buyer.locality }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Strada:</span> {{ buyer.street }}</td>
-                    <td><span class="field-label">Bloc:</span> {{ buyer.block }} <span class="field-label">Scara:</span> {{ buyer.staircase }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Etaj:</span> {{ buyer.floor }} <span class="field-label">Ap:</span> {{ buyer.apartment }}</td>
-                    <td><span class="field-label">Cod poștal:</span> {{ buyer.postal_code }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Act identitate:</span> {{ buyer.id_type }} seria {{ buyer.id_series }} nr. {{ buyer.id_number }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">CNP/CIF:</span> {{ buyer.cnp_cif }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Telefon:</span> {{ buyer.phone }}</td>
-                    <td><span class="field-label">Email:</span> {{ buyer.email }}</td>
-                </tr>
-            </table>
-        </div>
-
-        <div class="section">
-            <div class="section-title">(3) OBIECTUL CONTRACTULUI - MIJLOCUL DE TRANSPORT</div>
-            <table>
-                <tr>
-                    <td><span class="field-label">Marca:</span> {{ vehicle.marca }}</td>
-                    <td><span class="field-label">Tip:</span> {{ vehicle.tip }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Număr identificare (VIN):</span> {{ vehicle.vin }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Serie motor:</span> {{ vehicle.serie_motor }}</td>
-                    <td><span class="field-label">Capacitate cilindrică:</span> {{ vehicle.capacitate_cilindrica }} cm³</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Număr înmatriculare:</span> {{ vehicle.numar_inmatriculare }}</td>
-                    <td><span class="field-label">An fabricație:</span> {{ vehicle.an_fabricatie }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Data expirare ITP:</span> {{ vehicle.data_expirare_itp }}</td>
-                    <td><span class="field-label">Norma Euro:</span> {{ vehicle.norma_euro }}</td>
-                </tr>
-                <tr>
-                    <td><span class="field-label">Număr CIV:</span> {{ vehicle.numar_civ }}</td>
-                    <td><span class="field-label">Data dobândire:</span> {{ vehicle.data_dobandire }}</td>
-                </tr>
-            </table>
-        </div>
-
-        <div class="section">
-            <div class="section-title">(4) PREȚUL</div>
-            <p><span class="field-label">În cifre:</span> {{ price_digits }} LEI</p>
-            <p><span class="field-label">În litere:</span> {{ price_letters }}</p>
-        </div>
-
-        <div class="section">
-            <div class="section-title">(5) DECLARAȚII</div>
-            <p>Subsemnații declarăm pe propria răspundere că:</p>
-            <ul>
-                <li>Vânzătorul este proprietarul legal al vehiculului și acesta este liber de orice sarcini;</li>
-                <li>Vehiculul a fost predat împreună cu cheile și documentele de identitate;</li>
-                <li>Prețul a fost achitat integral;</li>
-                <li>Cumpărătorul se obligă să transcrie vehiculul pe numele său în termen de 30 de zile de la data prezentului contract;</li>
-                <li>Declarațiile sunt date sub sancțiunea legii penale privind falsul în declarații.</li>
-            </ul>
-        </div>
-
-        <div class="signature-section">
-            <div class="signature-box">
-                <p><strong>VÂNZĂTOR</strong></p>
-                <p>{{ seller.full_name }}</p>
-                <br><br>
-                <p>___________________</p>
-                <p>Semnătură</p>
-            </div>
-            <div class="signature-box">
-                <p><strong>CUMPĂRĂTOR</strong></p>
-                <p>{{ buyer.full_name }}</p>
-                <br><br>
-                <p>___________________</p>
-                <p>Semnătură</p>
-            </div>
-        </div>
-
-        <div style="margin-top: 30px; text-align: center; font-size: 9pt;">
-            <p><strong>Întocmit la:</strong> {{ contract_location }} | <strong>Data:</strong> {{ contract_date }}</p>
-        </div>
-    </body>
-    </html>
-    """
-    
-    template = Template(html_template)
-    html_content = template.render(**contract_data)
+    """Generate PDF from contract data using ReportLab"""
     
     pdf_path = STORAGE_DIR / filename
-    HTML(string=html_content).write_pdf(pdf_path)
+    
+    # Create PDF
+    c = canvas.Canvas(str(pdf_path), pagesize=A4)
+    width, height = A4
+    
+    # Set font
+    c.setFont("Helvetica-Bold", 14)
+    
+    # Header
+    c.drawCentredString(width/2, height - 2*cm, "CONTRACT DE ÎNSTRĂINARE-DOBÂNDIRE")
+    c.drawCentredString(width/2, height - 2.7*cm, "A UNUI MIJLOC DE TRANSPORT")
+    c.setFont("Helvetica", 10)
+    c.drawCentredString(width/2, height - 3.3*cm, f"Nr. ______ / {contract_data['contract_date']}")
+    
+    y = height - 4.5*cm
+    
+    # Section 1: Seller
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2*cm, y, "(1) PERSOANA CARE ÎNSTRĂINEAZĂ (VÂNZĂTOR)")
+    y -= 0.6*cm
+    
+    c.setFont("Helvetica", 9)
+    seller = contract_data['seller']
+    c.drawString(2*cm, y, f"Nume complet: {seller['full_name']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Județ: {seller['county']}, Localitate: {seller['locality']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Strada: {seller['street']}, Bloc: {seller['block']}, Scara: {seller['staircase']}, Etaj: {seller['floor']}, Ap: {seller['apartment']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Cod poștal: {seller['postal_code']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Act identitate: {seller['id_type']} seria {seller['id_series']} nr. {seller['id_number']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"CNP/CIF: {seller['cnp_cif']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Telefon: {seller['phone']}, Email: {seller['email']}")
+    y -= 0.8*cm
+    
+    # Section 2: Buyer
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2*cm, y, "(2) PERSOANA CARE DOBÂNDEȘTE (CUMPĂRĂTOR)")
+    y -= 0.6*cm
+    
+    c.setFont("Helvetica", 9)
+    buyer = contract_data['buyer']
+    c.drawString(2*cm, y, f"Nume complet: {buyer['full_name']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Județ: {buyer['county']}, Localitate: {buyer['locality']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Strada: {buyer['street']}, Bloc: {buyer['block']}, Scara: {buyer['staircase']}, Etaj: {buyer['floor']}, Ap: {buyer['apartment']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Cod poștal: {buyer['postal_code']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Act identitate: {buyer['id_type']} seria {buyer['id_series']} nr. {buyer['id_number']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"CNP/CIF: {buyer['cnp_cif']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Telefon: {buyer['phone']}, Email: {buyer['email']}")
+    y -= 0.8*cm
+    
+    # Section 3: Vehicle
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2*cm, y, "(3) OBIECTUL CONTRACTULUI - MIJLOCUL DE TRANSPORT")
+    y -= 0.6*cm
+    
+    c.setFont("Helvetica", 9)
+    vehicle = contract_data['vehicle']
+    c.drawString(2*cm, y, f"Marca: {vehicle['marca']}, Tip: {vehicle['tip']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Număr identificare (VIN): {vehicle['vin']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Serie motor: {vehicle['serie_motor']}, Capacitate cilindrică: {vehicle['capacitate_cilindrica']} cm³")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Număr înmatriculare: {vehicle['numar_inmatriculare']}, An fabricație: {vehicle['an_fabricatie']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Data expirare ITP: {vehicle['data_expirare_itp']}, Norma Euro: {vehicle['norma_euro']}")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"Număr CIV: {vehicle['numar_civ']}, Data dobândire: {vehicle['data_dobandire']}")
+    y -= 0.8*cm
+    
+    # Section 4: Price
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2*cm, y, "(4) PREȚUL")
+    y -= 0.6*cm
+    
+    c.setFont("Helvetica", 9)
+    c.drawString(2*cm, y, f"În cifre: {contract_data['price_digits']} LEI")
+    y -= 0.5*cm
+    c.drawString(2*cm, y, f"În litere: {contract_data['price_letters']}")
+    y -= 0.8*cm
+    
+    # Section 5: Declarations
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(2*cm, y, "(5) DECLARAȚII")
+    y -= 0.6*cm
+    
+    c.setFont("Helvetica", 8)
+    c.drawString(2*cm, y, "Subsemnații declarăm pe propria răspundere că:")
+    y -= 0.4*cm
+    c.drawString(2.5*cm, y, "- Vânzătorul este proprietarul legal al vehiculului și acesta este liber de orice sarcini;")
+    y -= 0.4*cm
+    c.drawString(2.5*cm, y, "- Vehiculul a fost predat împreună cu cheile și documentele de identitate;")
+    y -= 0.4*cm
+    c.drawString(2.5*cm, y, "- Prețul a fost achitat integral;")
+    y -= 0.4*cm
+    c.drawString(2.5*cm, y, "- Cumpărătorul se obligă să transcrie vehiculul pe numele său în termen de 30 de zile;")
+    y -= 0.4*cm
+    c.drawString(2.5*cm, y, "- Declarațiile sunt date sub sancțiunea legii penale privind falsul în declarații.")
+    y -= 1*cm
+    
+    # Signatures
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(3*cm, y, "VÂNZĂTOR")
+    c.drawString(13*cm, y, "CUMPĂRĂTOR")
+    y -= 0.5*cm
+    
+    c.setFont("Helvetica", 9)
+    c.drawString(3*cm, y, seller['full_name'])
+    c.drawString(13*cm, y, buyer['full_name'])
+    y -= 1.5*cm
+    
+    c.line(3*cm, y, 7*cm, y)
+    c.line(13*cm, y, 17*cm, y)
+    y -= 0.4*cm
+    
+    c.setFont("Helvetica", 8)
+    c.drawString(3*cm, y, "Semnătură")
+    c.drawString(13*cm, y, "Semnătură")
+    y -= 1*cm
+    
+    # Footer
+    c.setFont("Helvetica", 8)
+    c.drawCentredString(width/2, y, f"Întocmit la: {contract_data['contract_location']} | Data: {contract_data['contract_date']}")
+    
+    c.save()
     
     return str(pdf_path)
 
