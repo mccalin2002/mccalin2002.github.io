@@ -301,7 +301,7 @@ const UserDashboard = () => {
           <div className="flex-1">
             <Routes>
               <Route index element={<DashboardHome />} />
-              <Route path="generate" element={<GenerateContract />} />
+              <Route path="generate" element={<GenerateContractForm />} />
               <Route path="contracts" element={<MyContracts />} />
               <Route path="purchase" element={<PurchaseCredits />} />
             </Routes>
