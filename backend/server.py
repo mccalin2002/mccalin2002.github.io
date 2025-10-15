@@ -238,6 +238,25 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
+def validate_password_strength(password: str) -> bool:
+    """Validate password has minimum 8 chars, 1 letter, 1 number"""
+    if len(password) < 8:
+        return False
+    if not re.search(r'[A-Za-z]', password):
+        return False
+    if not re.search(r'\d', password):
+        return False
+    return True
+
+def sanitize_input(text: str) -> str:
+    """Sanitize user input to prevent XSS"""
+    if not text:
+        return text
+    # Remove HTML tags and script tags
+    text = re.sub(r'<[^>]*>', '', text)
+    text = re.sub(r'script', '', text, flags=re.IGNORECASE)
+    return text.strip()
+
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
     if expires_delta:
