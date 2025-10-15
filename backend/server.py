@@ -795,8 +795,14 @@ async def get_maintenance_status():
     }
 
 @api_router.post("/contact/send")
-async def send_contact_message(message_data: ContactMessage):
+@limiter.limit("3/hour")
+async def send_contact_message(request: Request, message_data: ContactMessage):
     """Send contact form message to admin email"""
+    
+    # Sanitize inputs
+    message_data.name = sanitize_input(message_data.name)
+    message_data.subject = sanitize_input(message_data.subject)
+    message_data.message = sanitize_input(message_data.message)
     
     # Save to database
     message_doc = {
@@ -814,6 +820,47 @@ async def send_contact_message(message_data: ContactMessage):
         "success": True,
         "message": "Mesajul dumneavoastră a fost trimis cu succes. Vă vom răspunde în cel mai scurt timp."
     }
+
+# SEO Routes
+@app.get("/robots.txt", response_class=Response)
+async def robots():
+    """Robots.txt for SEO"""
+    content = """User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://contractautoonline.ro/sitemap.xml
+"""
+    return Response(content=content, media_type="text/plain")
+
+@app.get("/sitemap.xml", response_class=Response)
+async def sitemap():
+    """Sitemap for SEO"""
+    base_url = "https://contractautoonline.ro"
+    urls = [
+        {"loc": f"{base_url}/", "priority": "1.0", "changefreq": "daily"},
+        {"loc": f"{base_url}/pricing", "priority": "0.9", "changefreq": "weekly"},
+        {"loc": f"{base_url}/contact", "priority": "0.8", "changefreq": "monthly"},
+        {"loc": f"{base_url}/privacy", "priority": "0.7", "changefreq": "monthly"},
+        {"loc": f"{base_url}/terms", "priority": "0.7", "changefreq": "monthly"},
+        {"loc": f"{base_url}/cookies", "priority": "0.6", "changefreq": "monthly"},
+    ]
+    
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    
+    for url in urls:
+        xml += f'  <url>\n'
+        xml += f'    <loc>{url["loc"]}</loc>\n'
+        xml += f'    <priority>{url["priority"]}</priority>\n'
+        xml += f'    <changefreq>{url["changefreq"]}</changefreq>\n'
+        xml += f'  </url>\n'
+    
+    xml += '</urlset>'
+    
+    return Response(content=xml, media_type="application/xml")
 
 # ==================== INCLUDE ROUTER & MIDDLEWARE ====================
 
