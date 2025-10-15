@@ -476,7 +476,15 @@ async def startup_event():
 # ==================== AUTH ROUTES ====================
 
 @api_router.post("/auth/register", response_model=TokenResponse)
-async def register(user_data: UserCreate):
+@limiter.limit("5/hour")
+async def register(request: Request, user_data: UserCreate):
+    # Validate password strength
+    if not validate_password_strength(user_data.password):
+        raise HTTPException(
+            status_code=400, 
+            detail="Parola trebuie să aibă minim 8 caractere, o literă și o cifră"
+        )
+    
     # Check if user exists
     existing_user = await db.users.find_one({"email": user_data.email})
     if existing_user:
